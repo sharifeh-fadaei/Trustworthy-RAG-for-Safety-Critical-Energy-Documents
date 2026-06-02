@@ -219,3 +219,14 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .DS_Store
+~
+chroma/
+~
+~$*
+extra-resources/
+
+# Data and generated artifacts — never commit
+data/
+*.pdf
+chroma/
+results/
