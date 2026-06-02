@@ -224,3 +224,9 @@ chroma/
 ~
 ~$*
 extra-resources/
+
+# Data and generated artifacts — never commit
+data/
+*.pdf
+chroma/
+results/

@@ -1,12 +1,13 @@
-"""Document parsing — step 1 of the ingestion pipeline.
+"""Document parsing — step 1 of ingestion, now page-aware.
 
-Converts a source document (PDF, DOCX, HTML, ...) into clean Markdown using
-MarkItDown. Markdown preserves structure (headings, tables, lists) while
-dropping layout noise, and is token-efficient — which matters because every
-downstream token costs money at embedding and generation time.
+Converts a PDF into Markdown using pymupdf4llm. Unlike a flat conversion, this
+keeps page boundaries: the result is a list of pages, each with its page number
+and Markdown text. Page numbers flow downstream so a citation can say
+"page 22" instead of just "chunk 48".
 
-Token counts are reported at parse time so cost is visible from the very first
-stage of the pipeline rather than discovered later.
+Markdown is still the output format (tables and headings survive, and it stays
+token-efficient), so nothing is lost relative to the previous parser — page
+tracking is gained on top.
 """
 
 from __future__ import annotations
@@ -14,37 +15,51 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import pymupdf4llm
 import tiktoken
-from markitdown import MarkItDown
+
+
+@dataclass
+class Page:
+    """One page of a parsed document.
+
+    Attributes:
+        page_number: 1-based page number as it appears in the PDF.
+        markdown: The page's content as Markdown.
+    """
+
+    page_number: int
+    markdown: str
 
 
 @dataclass
 class ParsedDocument:
-    """The result of parsing one source document.
+    """The result of parsing one document, page by page.
 
     Attributes:
         source_path: Where the original file lives on disk.
-        markdown: The document converted to Markdown text.
-        token_count: Number of tokens in the Markdown, by the given encoding.
-        encoding_name: Which tokenizer was used to count (for reproducibility).
+        pages: The document's pages in order.
+        token_count: Tokens across the whole document (cost estimate).
+        encoding_name: Tokenizer used for the count.
     """
 
     source_path: Path
-    markdown: str
+    pages: list[Page]
     token_count: int
     encoding_name: str
 
+    @property
+    def markdown(self) -> str:
+        """The whole document as one Markdown string (pages joined in order)."""
+        return "\n\n".join(p.markdown for p in self.pages)
+
 
 def count_tokens(text: str, encoding_name: str = "cl100k_base") -> int:
-    """Count tokens in a string.
+    """Count tokens in a string, falling back to a word estimate if needed.
 
-    cl100k_base is the encoding used by OpenAI's text-embedding-3 and GPT-4
-    family, so this is a realistic estimate of embedding/generation cost.
-
-    If the tiktoken encoding cannot be loaded (e.g. no network on first use),
-    falls back to a rough word-count estimate so parsing never hard-fails on
-    token counting alone. The estimate uses ~1.3 tokens per word, a common
-    English approximation.
+    cl100k_base matches OpenAI's embedding/GPT-4 family, so the count is a
+    realistic cost estimate. If the encoding can't load (e.g. no network on
+    first use), falls back to ~1.3 tokens per word so parsing never hard-fails.
     """
     try:
         encoding = tiktoken.get_encoding(encoding_name)
@@ -54,14 +69,14 @@ def count_tokens(text: str, encoding_name: str = "cl100k_base") -> int:
 
 
 def parse_document(path: str | Path, encoding_name: str = "cl100k_base") -> ParsedDocument:
-    """Parse a document into Markdown and measure its token count.
+    """Parse a document into per-page Markdown and measure its token count.
 
     Args:
-        path: Path to the source file (PDF, DOCX, HTML, etc.).
+        path: Path to the source PDF.
         encoding_name: Tokenizer to use for the token count.
 
     Returns:
-        A ParsedDocument with the Markdown text and its token count.
+        A ParsedDocument with one Page per PDF page.
 
     Raises:
         FileNotFoundError: If the path does not point to an existing file.
@@ -70,13 +85,17 @@ def parse_document(path: str | Path, encoding_name: str = "cl100k_base") -> Pars
     if not source_path.is_file():
         raise FileNotFoundError(f"No file at: {source_path}")
 
-    converter = MarkItDown()
-    result = converter.convert(str(source_path))
-    markdown = result.text_content
+    page_dicts = pymupdf4llm.to_markdown(str(source_path), page_chunks=True, show_progress=False)
 
+    pages = [
+        Page(page_number=int(pd["metadata"]["page_number"]), markdown=str(pd["text"]))
+        for pd in page_dicts
+    ]
+
+    full_text = "\n\n".join(p.markdown for p in pages)
     return ParsedDocument(
         source_path=source_path,
-        markdown=markdown,
-        token_count=count_tokens(markdown, encoding_name),
+        pages=pages,
+        token_count=count_tokens(full_text, encoding_name),
         encoding_name=encoding_name,
     )

@@ -17,7 +17,7 @@ class FakeStore:
     def add(self, chunks, vectors) -> None:  # type: ignore[no-untyped-def]
         pass
 
-    def query(self, query_vector, top_k):  # type: ignore[no-untyped-def]
+    def query(self, query_vector, top_k, categories=None):  # type: ignore[no-untyped-def]
         return [RetrievedChunk(text="ctx", source_path="d.md", chunk_index=0, distance=0.2)]
 
 
