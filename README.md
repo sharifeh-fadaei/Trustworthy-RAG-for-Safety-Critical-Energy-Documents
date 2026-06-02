@@ -152,14 +152,15 @@ cost vs signal quality) in `results/`.
 ## Data sources
 
 All public. No operational or SCADA data — see the limitations section for why that's
-the correct scope, not a gap.
+the correct scope, not a gap. Full download links and document descriptions in
+[`docs/corpus.md`](docs/corpus.md).
 
-- **ENTSO-E network codes** — Requirements for Generators (RfG), grid connection codes,
-  balancing guidelines
-- **Bundesnetzagentur regulatory filings** — German-language handling included; relevant
-  for German-market energy roles
-- **Grid disturbance and blackout post-mortem reports** — high-stakes, factual, ideal
-  stress-test material for the reliability layer
+- **ENTSO-E network codes** — Requirements for Generators (RfG), System Operation
+  Guideline, Emergency and Restoration Code
+- **Bundesnetzagentur regulatory filings** — Network Development Plan electricity;
+  German-language handling included
+- **Grid disturbance and blackout post-mortem reports** — 2006 European disturbance
+  (UCTE), 2003 Northeast US blackout (US-Canada Task Force)
 - **ENTSO-E Transparency Platform** — EU-mandated generation, load, and transmission
   data; used specifically for numerical test cases where RAG is known to struggle
 - **Open Power System Data (OPSD)** — cleaned European power-system datasets
@@ -219,28 +220,30 @@ Answer + source citations             ├── Groundedness: LLM-judge route
 ## Project structure
 
 ```
+├── docs/
+│   └── corpus.md               # Document inventory, download links, notes on each source
 ├── ingestion/
-│   ├── parsers/            # PDF/HTML parsing, table extraction
-│   ├── chunking/           # Chunking strategies (size and overlap are experimental variables)
-│   └── metadata/           # Document title, section, date, source, version
-├── retrieval/              # Vector store interface, query pipeline, re-ranking experiments
-├── generation/             # LLM interface abstraction, citation handling
+│   ├── parsers/                 # PDF/HTML parsing, table extraction
+│   ├── chunking/                # Chunking strategies (size and overlap are experimental variables)
+│   └── metadata/                # Document title, section, date, source, version
+├── retrieval/                   # Vector store interface, query pipeline, re-ranking experiments
+├── generation/                  # LLM interface abstraction, citation handling
 ├── evaluation/
-│   ├── groundedness/       # NLI route (deberta) + LLM-judge route
-│   ├── consistency/        # Self-consistency sampling and variance scoring
-│   ├── retrieval/          # Precision, recall, hit rate, MRR, nDCG
-│   └── correctness/        # Answer scoring against evaluation set
+│   ├── groundedness/            # NLI route (deberta) + LLM-judge route
+│   ├── consistency/             # Self-consistency sampling and variance scoring
+│   ├── retrieval/               # Precision, recall, hit rate, MRR, nDCG
+│   └── correctness/             # Answer scoring against evaluation set
 ├── testset/
 │   ├── generation/
-│   │   ├── document_structure/   # Section-by-section generation (channel 1)
-│   │   ├── multi_llm/            # Claude + GPT-4 + Gemini independent runs (channel 2)
-│   │   ├── real_queries/         # Collected from public forums and consultations (channel 3)
-│   │   └── adversarial/          # Hard edges, near-misses, out-of-corpus (channel 4)
-│   ├── questions/                # Merged, deduplicated, type-tagged question bank
-│   └── validation/               # Spot-check sample and results
-├── dashboard/              # Streamlit failure map
-├── results/                # Ablation tables, metric reports
-└── tests/                  # pytest suite
+│   │   ├── document_structure/  # Section-by-section generation (channel 1)
+│   │   ├── multi_llm/           # Claude + GPT-4 + Gemini independent runs (channel 2)
+│   │   ├── real_queries/        # Collected from public forums and consultations (channel 3)
+│   │   └── adversarial/         # Hard edges, near-misses, out-of-corpus (channel 4)
+│   ├── questions/               # Merged, deduplicated, type-tagged question bank
+│   └── validation/              # Spot-check sample and results
+├── dashboard/                   # Streamlit failure map
+├── results/                     # Ablation tables, metric reports
+└── tests/                       # pytest suite
 ```
 
 ---
@@ -306,3 +309,16 @@ questions without expert annotators would make the metrics meaningless.
 — multi-column layouts, tables embedded in figures, scanned pages, mixed languages.
 Parsing decisions are documented because they are not neutral; a poorly parsed table
 silently breaks numerical retrieval regardless of how good the rest of the pipeline is.
+
+---
+
+## References
+
+See [`docs/references.md`](docs/references.md) for the full list of papers, reports,
+and frameworks cited in the design of this system.
+
+---
+
+## License
+
+MIT
