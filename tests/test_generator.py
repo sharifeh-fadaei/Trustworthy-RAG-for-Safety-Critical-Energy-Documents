@@ -27,7 +27,7 @@ def test_context_block_numbers_from_one() -> None:
     block = build_context_block([_chunk("a", 5), _chunk("b", 9)])
     assert "[1]" in block
     assert "[2]" in block
-    assert "chunk 5" in block
+    assert "rfg.md" in block
 
 
 def test_empty_chunks_refuses_without_api_call() -> None:
